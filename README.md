@@ -6,6 +6,8 @@
 
 **[Why Impedance Mismatch Causes Signal Reflection — Class 12 Physics →](https://mdjesan-08.github.io/Feeling-Pcb-in-a-New-way-/impedance_reflection_discussions.html)**
 
+**[Why It Is a Problem at High Frequency →](https://mdjesan-08.github.io/Feeling-Pcb-in-a-New-way-/high_frequency_signal_integrity.html)**
+
 Explore surface charge, electromagnetic fields and energy flow on a PCB.
 
-For offline viewing, download all three HTML files into the same folder and open any file in a browser. The diagrams work offline. The two reference videos require internet access.
+For offline viewing, download all four HTML files into the same folder and open any file in a browser. The diagrams work offline. The two reference videos require internet access.
