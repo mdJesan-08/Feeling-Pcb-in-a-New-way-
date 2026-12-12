@@ -12,6 +12,8 @@
 
 **[Differential Pairs with Class 12 Physics →](https://mdjesan-08.github.io/Feeling-Pcb-in-a-New-way-/differential_pairs_class12_physics.html)**
 
+**[More Fundamental Question · Capacitive Coupling, Rise Time and Return Paths →](https://mdjesan-08.github.io/Feeling-Pcb-in-a-New-way-/capacitive_coupling_rise_time_return_paths.html)**
+
 Explore surface charge, electromagnetic fields and energy flow on a PCB.
 
-For offline viewing, download all six HTML files into the same folder and open any file in a browser. The diagrams work offline. The two reference videos require internet access.
+For offline viewing, download all seven HTML files into the same folder and open any file in a browser. The diagrams work offline. The two reference videos require internet access.
