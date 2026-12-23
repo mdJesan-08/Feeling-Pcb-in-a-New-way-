@@ -16,6 +16,8 @@
 
 **[Capacitance, High-Frequency Current &amp; Signal Loading →](https://mdjesan-08.github.io/Feeling-Pcb-in-a-New-way-/high_frequency_capacitor_current.html)**
 
+**[A New World of Field Lab →](https://mdjesan-08.github.io/Feeling-Pcb-in-a-New-way-/Field-Lab.html)**
+
 Explore surface charge, electromagnetic fields and energy flow on a PCB.
 
-For offline viewing, download all eight HTML files into the same folder and open any file in a browser. The diagrams work offline. The two reference videos require internet access.
+For offline viewing, download all nine HTML files into the same folder and open any file in a browser. The diagrams work offline. The two reference videos require internet access.
