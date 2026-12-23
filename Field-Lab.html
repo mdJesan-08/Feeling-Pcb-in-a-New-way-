@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>A New World of Field Lab · From Faraday to Antennas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6fc;color:#28283e;font:16px/1.62 system-ui,sans-serif;--p:#6941be;--t:#00766d;--r:#ba286e;--line:#e2deef}
+header{background:white;border-bottom:1px solid var(--line)}header div,main{max-width:1160px;margin:auto;padding:0 26px}header div,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header div{height:68px}strong{font-size:21px;letter-spacing:-.7px}strong i{background:#332e49;color:#75f1ca;border-radius:11px;padding:1px 9px 5px;font: bold 26px Georgia;margin-right:8px}small,label,button,summary{font-size:14px;font-weight:600}button{cursor:pointer;background:white;color:inherit;border:1px solid var(--line);padding:10px 15px;border-radius:10px}button:hover,button:focus-visible{border-color:var(--p)}button.active,.go{background:var(--p);color:white}nav{display:flex;gap:6px;overflow:auto;padding:24px 0;scrollbar-width:thin}nav button{flex:1;white-space:nowrap;background:transparent;border-color:transparent;padding:10px}nav span{opacity:.75;font:12px monospace;margin-right:6px}h1{font-size:clamp(30px,4.1vw,52px);line-height:1.09;letter-spacing:-.047em;margin:12px 0}h2{font-size:23px;line-height:1.27;letter-spacing:-.6px;margin:0 0 12px}p{margin:8px 0 16px}.lead{font-size:18px;color:#57536c;max-width:810px;margin-bottom:26px}.tag{font:bold 12px monospace;color:var(--p);letter-spacing:1.6px;text-transform:uppercase}.grid{display:grid;grid-template-columns:1.26fr 1fr;gap:22px;align-items:start}article,aside,details,.quiz{background:white;border:1px solid var(--line);border-radius:18px;padding:24px}article{box-shadow:0 8px 28px #40326a08}aside{background:transparent;border:none;padding:12px 5px}svg{display:block;width:100%;margin:16px 0;background:#f9f8fe;border-radius:12px}svg text{font:600 14px system-ui}label{display:block;margin-top:12px}output{float:right;color:var(--p);font-family:monospace}input{display:block;width:100%;accent-color:var(--p);height:24px;margin:3px 0}.metrics{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}.metrics div{flex:1;background:#f1edff;padding:10px 12px;border-radius:10px;font-size:13px;color:#554b73}.metrics div:last-child{background:#def7f1;color:#00655c}.metrics b{display:block;font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}.eq{font:20px/1.65 Georgia,serif;color:#533298;padding:12px 16px;background:#eee9fc;border-radius:10px;margin:16px 0}.try{border-left:3px solid #dd4793;padding:4px 0 4px 15px;margin-top:18px}.try b{color:var(--r)}summary{cursor:pointer;color:var(--p)}details{padding:16px;margin:12px 0;font-size:15px}details p{margin:12px 0 0}.quiz{margin:22px 0}.quiz h2{margin-top:12px;font-size:20px}.quiz button{margin:4px 5px 4px 0}.quiz p{margin:8px 0 0}footer{padding-bottom:26px}a{color:var(--p)}#notes{margin-bottom:40px}#caption{font-size:13px;color:#605c77;margin:14px 0 0}button:disabled{opacity:.45;cursor:default}
+@media(max-width:800px){.grid{display:block}header div,main{padding:0 15px}article,.quiz{padding:15px}aside{margin-top:16px}nav{padding:14px 0}header small{font-size:12px}.lead{font-size:16px}.metrics b{font-size:16px}.metrics div{padding:8px}.metrics{gap:5px}footer button{padding:10px}svg{width:calc(100% + 12px);margin-left:-6px}}
+</style>
+<header><div><strong><i>∿</i>A New World of Field Lab</strong><small id="progress"></small></div></header>
+<main><p><a href="index.html">← PCB lessons</a></p><nav aria-label="Lessons"></nav><div id="page"></div>
+<details id="notes"><summary>Reading, notation &amp; model limits</summary><p>SI units throughout. E is electric field (V/m), B is magnetic flux density (T), H = B/μ₀ in vacuum (A/m). ε₀ and μ₀ are vacuum permittivity and permeability. The symbol ∂ denotes a partial derivative, such as the rate of change at a fixed point. All animations use slow illustrative time. Diagrams are analytical examples or sketches, not full-wave simulations.</p>
+<p>Go deeper with <a href="https://openstax.org/books/university-physics-volume-2/pages/16-key-equations">OpenStax • University Physics II, chapter 16</a> and <a href="https://ocw.mit.edu/courses/6-013-electromagnetics-and-applications-spring-2009/resources/mit6_013s09_chap10/">MIT 6.013 • Antennas and radiation</a>.</p></details></main>
+<script>
+const $=s=>document.querySelector(s), P='#7044c6',R='#bf2974',T='#007c72',D='#38354f',G='#ddd8ed',pi=Math.PI,{sin,cos}=Math
+const line=(x,y,u,v,c=D,w=2)=>`<path d="M`+x+' '+y+'L'+u+' '+v+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>'
+const txt=(x,y,t,c=D,a='middle')=>`<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}">${t}</text>`
+const dot=(x,y,c=P,r=5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
+function arrow(x,y,u,v,c){let a=Math.atan2(v-y,u-x),l=Math.min(8,Math.hypot(v-y,u-x)*.45);return line(x,y,u,v,c,2.5)+[-.52,.52].map(b=>line(u,v,u-l*cos(a+b),v-l*sin(a+b),c)).join('')}
+function curve(f,c,w=3){let d='';for(let j=0;j<=240;j++)d+=(j?'L':'M')+f(j/240).join(' ');return `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none"/>`}
+function grid(){let s='';for(let i=0;i<11;i++)s+=line(30+i*42,42,30+i*42,242,G,1);for(let i=0;i<=4;i++)s+=line(30,42+i*50,450,42+i*50,G,1);return s}
+const chapters=[
+['Flux','What makes a loop pick up voltage?','Imagine holding a wire loop in a magnetic field. Before you connect a scope, predict what it reads when the field is strong but perfectly steady.','A loop in a uniform field',[['Field rate dB/dt',-5,5,2,.1,' T/s'],['Angle to loop normal',0,90,25,1,'°'],['Turns',1,50,10,1,'']],
+`<h2>Count what crosses the loop</h2>Magnetic flux Φ measures how much of B passes through a surface. The normal is an imaginary arrow perpendicular to that surface. A loop facing the field captures the most flux.
+<div class=eq>Φ = ∫ B · dA = BA cos θ<br>ℰ = −N dΦ/dt</div>
+The first equality works for a general field. The second assumes a uniform field and a flat loop. For N identical turns, a change of one weber per second through each turn produces N volts of electromotive force (emf).
+<p>The minus sign is Lenz’s law. If the loop is closed, the induced current produces a field opposing the <b>change</b> in flux. With a high-impedance scope, you can measure voltage while very little current flows.</p>`,
+'Set the rate to zero. Then try a negative rate. Watch which quantity changes sign.',
+'Could I rotate the loop instead?','Yes. For a moving loop, flux can change through B, area or orientation. With fixed B and A and θ = ωt, ℰ = NBAω sin(ωt). The angle slider here compares stationary loops. It does not simulate motion.',
+'At fixed area and angle, what doubles the emf?',['Twice the steady field offset','Twice the field rate'],1,'The derivative removes a constant offset. A steeper field ramp changes flux faster.'],
+['Two loops','Why does frequency change the reading?','Drive one loop with a sine current and connect the other to a scope. The receiving loop responds most strongly when the source current crosses zero.','Virtual oscilloscope',[['Frequency',0,100,10,1,' kHz'],['Peak current',10,200,100,10,' mA'],['Loop spacing',1,15,3,.5,' cm'],['Receiver tilt',0,90,0,1,'°']],
+`<h2>From flux to a scope trace</h2>Current in the first coil produces B. Some flux threads the second coil. Mutual inductance M tells you its flux linkage per ampere of drive current.
+<div class=eq>I₁ = Iₚ sin(2πft)<br>V₂ = −M dI₁/dt<br>V₂,peak = 2πf M Iₚ</div>
+At the current peak the slope is zero. A quarter cycle later the current falls fastest and the induced voltage peaks. Swap the receiver leads to invert its trace.
+<p><b>Why might a real trace stop growing?</b> A voltage generator has output resistance and the coil has inductance. As frequency rises, the current can drop. Parasitic capacitance and resonance also change the result.</p>`,
+'Double frequency while keeping current fixed. Then double spacing. Compare the peak voltage, since both traces use separate vertical scales.',
+'How can I try this on a bench?',`Wind 10 turns of insulated wire on a 5 cm radius former and 10 turns on a 1 cm radius former. Start at 10 kHz with a low generator output, zero DC offset and a 100 Ω series resistor on the grounded return. Use CH1 across that resistor to infer I = V/R. Use CH2 across the separate receiving coil with a high-impedance input. Keep both earth-referenced ground clips at the same ground potential. Never float scope earth.<p>Twist the pickup leads, rotate the small coil and record V₂,peak / I₁,peak. A residual at 90° can come from stray electric coupling, nearby conductors or lead loops. This test measures local coupling and cannot establish communication range.</p>`,
+'If frequency doubles and current amplitude halves, what happens to peak emf at fixed M?',['It doubles','It stays the same','It halves'],1,'The product f Iₚ stays constant.'],
+['Maxwell','How can current continue across a gap?','Follow a wire into a charging capacitor. One surface across a circular path cuts the wire. Another bends through the gap. Both must predict the same magnetic circulation.','Charging an ideal capacitor',[['Cycle phase',0,360,40,1,'°'],['Frequency',1,100,20,1,' kHz'],['Capacitance',1,50,10,1,' nF']],
+`<h2>Maxwell’s four equations</h2>These are the local equations in vacuum with charge density ρ and current density J. Divergence (∇·) measures net outward flow per volume. Curl (∇×) measures circulation per area.
+<div class=eq>∇·E = ρ/ε₀</div>Electric charge is a source or sink of electric flux.
+<div class=eq>∇·B = 0</div>Magnetic flux entering a closed surface also leaves it.
+<div class=eq>∇×E = −∂B/∂t</div>Faraday’s law links a changing B to a circulating electric field, even in empty space.
+<div class=eq>∇×B = μ₀J + μ₀ε₀ ∂E/∂t</div>Ampère–Maxwell includes conduction current and a changing electric field. In an ideal vacuum gap, the second term accounts for the magnetic circulation.`,
+'Move to 90°. The capacitor voltage peaks. What happens to the current? Try 180° and compare.',
+'Why exactly does the extra term work?',`For plates of area A and spacing d, neglect fringing. E = V/d and C = ε₀A/d, so the displacement current ε₀A dE/dt equals C dV/dt = dQ/dt. No electrons cross the vacuum. Taking the divergence of Ampère–Maxwell gives ∇·J = −∂ρ/∂t, the local statement of charge conservation.`,
+'At maximum positive sinusoidal voltage, the ideal gap has…',['Maximum E and zero displacement current','Zero E and maximum current'],0,'The field is proportional to voltage. Displacement current depends on its slope.'],
+
+['Waves','Why do E and B travel together?','A stationary charge can have an electric field alone. A steady current can maintain a static magnetic field. A traveling wave in empty space has a different constraint.','A plane wave in free space',[['Frequency',30,300,100,5,' MHz'],['Peak E',1,30,10,1,' V/m'],['Phase',0,360,0,1,'°']],
+`<h2>Look along the direction of travel</h2>At any one instant, the fields vary from place to place. Faraday links the spatial curl of E to the time derivative of B. Ampère–Maxwell links the curl of B to the time derivative of E in empty space.
+<div class=eq>∇²E = μ₀ε₀ ∂²E/∂t²<br>c = 1/√(μ₀ε₀) ≈ 3 × 10⁸ m/s</div>
+The same wave equation holds for B. A traveling sinusoid satisfies both curl equations with E and B perpendicular to each other and to the direction of travel. Their peaks occur <b>together</b>. Both reverse each half-cycle, so the energy still goes forward.
+<div class=eq>Bₚ = Eₚ/c &nbsp; · &nbsp; S = E × H</div>
+S is the Poynting vector, power per unit area. For this sinusoid its average magnitude is Eₚ²/(2 × 377 Ω). The source supplied that energy.`,
+'Press Play. Track a crest. Increase frequency and count how many cycles fit in six metres. Playback is slowed to show phase.',
+'Can you derive that wave equation?',`Take the curl of Faraday’s law. Substitute Ampère–Maxwell with J = 0 to get ∇×(∇×E) = −μ₀ε₀∂²E/∂t². The left side equals ∇(∇·E) − ∇²E. In a charge-free region ∇·E = 0. Cancelling the minus signs gives the wave equation. Time dependence alone does not guarantee outward radiation. Standing waves also solve these equations.`,
+'In a single traveling vacuum plane wave, when E reverses, what happens to B?',['It reverses too','It waits a quarter cycle'],0,'The cross product keeps pointing forward because both vectors reverse.'],
+['Distance','Shouldn’t everything fall as 1/r²?','The inverse-square rule depends on what you measure. Compare the electric field of an oscillating short dipole with the power crossing a sphere.','Field terms versus distance',[['Distance log₁₀(r/λ)',-2,1,-.7,.01,''],['Frequency',10,300,100,5,' MHz']],
+`<h2>Follow one source outwards</h2>For a tiny oscillating electric dipole observed broadside, three contributions to the transverse electric field have different distance dependence.
+<div class=eq>Near electrostatic term &nbsp; ∝ 1/r³<br>Induction term &nbsp; ∝ 1/r²<br>Radiation term &nbsp; ∝ 1/r</div>
+The near fields exchange energy with the source each cycle. Far away, the radiation term dominates. A static point charge has a 1/r² field. A small steady current loop has a distant magnetic field proportional to 1/r³. Neither has a sharp cutoff.
+<p>In free space, the same radiated power crosses ever larger spheres. Area grows as 4πr², so average power density falls as 1/r². Since far-field power density is proportional to E², field amplitude falls as 1/r.</p>`,
+'Move from r = λ to 10λ. Watch the radiation amplitude fall tenfold. The received power of the same aligned far-field antenna falls a hundredfold.',
+'Where does the near field end?',`Write k = 2π/λ. The terms become comparable near kr = 1 for this ideal point dipole. There is no abrupt boundary. For a large aperture of width D, phase curvature also matters and 2D²/λ is a common far-field distance estimate when D is large compared with λ. Ground reflections, obstacles, receiver sensitivity and noise affect useful range.`,
+'Twice as far away in the free-space far field, what remains?',['Half E, quarter power density','Quarter E, half power density'],0,'The same directional beam spreads over four times the area.'],
+['Dipole','Can a capacitor become an antenna?','Imagine two metal strips driven across a small gap. Swing the free ends apart while keeping the two feed terminals fixed. Follow the direction of conventional current on each strip.','Open the two conductors',[['Opening per arm',0,90,30,1,'°'],['Total conductor length',2,100,15,1,' cm'],['Frequency',10,1000,100,10,' MHz']],
+`<h2>Which contributions cancel?</h2>In closely spaced parallel strips, outgoing and return currents point opposite ways. At a distant observer their fields nearly cancel when separation is tiny compared with wavelength. Much of the electric energy sits between the strips.
+<p>Open the arms. The sideways current components still oppose each other, but the vertical components now point the same way. At 90° the two arms form a straight centre-fed dipole. Charge accumulates near the open ends and reverses every half-cycle.</p>
+<div class=eq>λ = c/f &nbsp; · &nbsp; L ≈ λ/2</div>
+A thin straight dipole near its first resonance has a current maximum near the feed and almost zero current at its tips. A half-wave is a useful starting length. Wire thickness, insulation and surroundings shift resonance.
+<p>For two opposite charges of magnitude Q separated by distance d, the electric dipole moment has magnitude Qd. Its <b>second</b> time derivative sets the electric dipole radiation field in the electrically small limit. A wider static field alone cannot radiate.</p>`,
+'Set 90°, 15 cm and 100 MHz. Then try 1,000 MHz. The metal stays the same size. Compare its length in wavelengths.',
+'Why is a very small antenna harder to use?',`For a short, thin, centre-fed straight dipole with approximately triangular current, R<sub>rad</sub> ≈ 20π²(L/λ)² Ω using total length L ≪ λ. At L/λ = 0.05 that is about 0.49 Ω. Even 1 Ω of loss then takes most of the accepted power. Tiny antennas also tend to have large reactive energy relative to radiated power and narrow matched bandwidth. A small loop can radiate too, as a magnetic dipole.`,
+'At fixed physical length, doubling f does what to L/λ?',['Halves it','Doubles it','Leaves it unchanged'],1,'Wavelength halves. A board trace can be electrically short at one frequency and a useful radiator at another.'],
+['Power','Where does the transmitter’s watt go?','Separate power returning down the feed line from energy exchanged with nearby fields. Then account for the power that actually enters the antenna.','One watt on a 50 Ω line',[['Radiation resistance',0,100,35,1,' Ω'],['Loss resistance',0,50,5,1,' Ω'],['Reactance X',-150,150,-30,1,' Ω']],
+`<h2>Three different design questions</h2><b>1 · Is it resonant?</b> At the feed, resonance means X = 0. Electric and magnetic energy can still oscillate locally. Stored energy is measured in joules and is exchanged during the cycle.
+<div class=eq>Z = R<sub>rad</sub> + R<sub>loss</sub> + jX</div>
+<b>2 · Is it matched?</b> For a real 50 Ω reference, Γ measures reflected wave amplitude relative to incident amplitude. A calibrated VNA measures this as S₁₁ at the reference plane.
+<div class=eq>Γ = (Z − 50)/(Z + 50)<br>P<sub>accepted</sub> = P<sub>incident</sub> (1 − |Γ|²)</div>
+<b>3 · Is it efficient?</b> Radiation resistance represents power sent into space. Loss resistance represents heat. Radiation efficiency is R<sub>rad</sub> divided by their sum. Multiply it by accepted power to get radiated power.
+<p>Large stored energy for a given radiated power often means narrow bandwidth. A good antenna delivers useful radiation in the required directions, polarization and frequency band.</p>`,
+'Build a dummy load. Set radiation resistance to 0 Ω, loss to 50 Ω and X to zero. Now swap the two resistances. Compare S₁₁.',
+'How do I check a real prototype?',`Calibrate the VNA at the feed plane with open, short and load standards. Sweep around your expected resonance. Check both the reactance zero crossing and the S₁₁ minimum. For a balanced dipole use a suitable current balun or choke to limit feed-line radiation. Compare received power against a reference antenna at fixed far-field distance, orientation, frequency and input power. Repeat away from reflectors. A single S₁₁ sweep cannot separate heat from radiation.`,
+'Which result guarantees high radiation efficiency?',['X = 0','S₁₁ below −20 dB','Neither alone'],2,'A matched resistor can convert all accepted power to heat. You need radiation or loss information too.']]
+
+let n=0,timer,solved=new Set()
+const labs=[
+(rate,a,N)=>{
+let k=cos(a*pi/180),h=sin(a*pi/180),s=txt(240,25,'B = 10 mT at this instant',T)
+for(let y=60;y<=230;y+=28)s+=arrow(42,y,438,y,T)
+s+=curve(z=>[230+85*h*sin(z*2*pi)+19*k*cos(z*2*pi),145-85*k*sin(z*2*pi)+19*h*cos(z*2*pi)],P,6)+arrow(230,145,230+100*k,145+100*h,R)+txt(240,275,'Purple loop  ·  Pink normal',P)
+return [s,['Flux per turn',(100*k).toFixed(1)+' µWb','Induced emf',(-10*rate*N*k||0).toFixed(1)+' mV'],'Stationary 100 cm² loop. Compare different rates at the same instant. Field arrows show direction.']},
+(f,i,d,a)=>{
+let M=4e-7*pi*100*pi*.01**2*.05**2/(2*(.05**2+(d/100)**2)**1.5)*cos(a*pi/180),v=a===90?0:2*pi*f*1000*M*i
+let range=[.001,.002,.005,.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100,200,500].find(x=>x>=v)||1000
+let s=grid()+line(30,142,450,142,D,1)+txt(33,26,'Current I₁',P,'start')+txt(445,26,'Induced V₂',R,'end')
+s+=curve(x=>[30+x*420,142-85*sin(4*pi*x)*(f?i/200:0)],P)+curve(x=>[30+x*420,142+96*cos(4*pi*x)*v/range],R)
+s+=txt(240,272,f?'Two cycles  ·  '+(2000/f).toFixed(1)+' µs':'No AC drive')
+return [s,['M',(M*1e6).toFixed(3)+' µH','Peak emf',v.toFixed(2)+' mV'],'Purple scale ±235 mA. Pink scale auto-ranges to ±'+range+' mV. Air cores, 10 turns each, radii 5 cm and 1 cm. Uses the on-axis field at the receiver centre, uniform across its small area.']},
+(a,f,c)=>{
+let v=sin(a*pi/180),i=cos(a*pi/180),s=txt(240,28,'Wire current    /    Displacement current')
+for(let j of [-1,1]){
+let x=240+j*65;s+=line(x,52,x,230,P,8)+line(x,140,x+j*142,140)
+for(let k=0;k<6;k++)s+=txt(x+j*16,70+k*30,Math.abs(v)<.001?'':j*v<0?'+':'−',j*v<0?R:T)
+s+=arrow(x+j*80-44*i,140,x+j*80+44*i,140,R)}
+for(let y=75;y<230;y+=32)s+=arrow(240-49*v,y,240+49*v,y,T)
+s+=txt(240,268,'Green E field  ·  Pink current',D)
+return [s,['Plate voltage',(5*v).toFixed(2)+' V','I wire = I gap',(2*pi*f*c*.005*i).toFixed(2)+' mA'],'V = 5 sin(ωt) volts. Positive current points right. Arrows scale relative to the peak of each cycle.']},
+(f,e,a)=>{
+let l=300/f,s=txt(25,24,'E along y',P,'start')+txt(455,24,'B along z',T,'end')
+for(let j=0;j<2;j++){let y=86+119*j,c=j?T:P;s+=line(30,y,450,y,G)+curve(x=>[30+x*420,y-51*e/30*sin(12*pi*x/l-a*pi/180)],c)}
+for(let j=0;j<=6;j++)s+=txt(30+j*70,275,j+' m')
+s+=arrow(180,146,300,146,D)+txt(240,139,'travel +x')
+return [s,['λ',l.toFixed(2)+' m','Peak B',(e/.3).toFixed(1)+' nT','Mean S',(e*e/754*1000).toFixed(1)+' mW/m²'],'Two synchronized plots along x at one instant. Vertical axes represent different physical directions. Play advances phase at a fixed display speed.']},
+(a,f)=>{
+let x=50+(a+2)*130,s=txt(115,25,'1/r³',P)+txt(240,25,'1/r²',R)+txt(365,25,'1/r',T)
+for(let j=0;j<4;j++){let u=50+130*j;s+=line(u,44,u,231,G)+txt(u,252,['.01λ','.1λ','λ','10λ'][j])}
+let y=(a,b)=>119+20*b*(a+Math.log10(2*pi))
+s+=line(50,119,440,119,G)+line(x,46,x,230,D,1)
+for(let b=1;b<=3;b++){let c=[0,T,R,P][b];s+=curve(t=>[50+390*t,y(3*t-2,b)],c)+dot(x,y(a,b),c)}
+s+=txt(240,279,'Distance in wavelengths  ·  log scales')
+let k=2*pi*10**a
+return [s,['Distance',(300/f*10**a).toPrecision(3)+' m','r / λ',(10**a).toPrecision(3),'Radiation / static',(k*k).toPrecision(3)+' ×'],'Term magnitudes normalized to 1 at kr = 1. A downward step of 20 diagram units means a tenfold drop. The terms have different phases, so adding magnitudes would give the wrong total.']},
+(a,L,f)=>{
+let u=cos(a*pi/180),v=sin(a*pi/180),x=235-65*u,s='',r=L*f/30000
+for(let j of [-1,1]){
+let y=145+j*13;s+=line(x,y,x+112*u,y+j*112*v,P,8)+dot(x,y,D,6)
+s+=arrow(x+u*(57+j*28)-13*v,y+j*v*(57+j*28)+j*13*u,x+u*(57-j*28)-13*v,y+j*v*(57-j*28)+j*13*u,R)
+s+=txt(x+112*u+20,y+j*112*v+5,j<0?'+':'−',j<0?R:T)}
+s+=txt(x-22,149,'AC feed',D,'end')+txt(240,285,'Current while the upper arm charges',R)
+return [s,['λ',(30000/f).toFixed(1)+' cm','L / λ',r.toFixed(3),'λ / 2',(15000/f).toFixed(1)+' cm'],r>.55?'Longer than a half-wave. The arrows only illustrate the fundamental mode. Longer structures may have current reversals.':'Concept sketch with fixed feed points. Arrows indicate current direction during charging. Only the angle changes the drawing.']},
+(r,h,x)=>{
+let b=r+h,g=((b-50)**2+x*x)/((b+50)**2+x*x),p=b?(1-g)*r/b:0,q=1-g-p,s=txt(29,30,'Incident power  ·  1,000 mW'),u=30
+s=txt(30,30,'Incident power  ·  1,000 mW',D,'start')
+;[g,q,p].forEach((v,j)=>{let c=[P,R,T][j];s+=`<rect x="${u}" y="52" width="${420*v}" height="46" fill="${c}"/>`;u+=420*v;let y=140+j*53;s+=dot(40,y-4,c,7)+txt(60,y,['Reflected','Heat loss','Radiated'][j],c,'start')+txt(445,y,(1000*v).toFixed(1)+' mW',D,'end')})
+return [s,['S₁₁',g?(10*Math.log10(g)).toFixed(1)+' dB':'−∞ dB','Accepted',Math.round(1000*(1-g))+' mW','Efficiency',b?(100*r/b).toFixed(1)+'%':'undefined'],'Lossless line, steady sinusoid. The three coloured portions sum to the incident watt. Reactive energy has zero net consumption over a cycle.']}]
+
+function draw(){
+let vals=chapters[n][4].map((a,j)=>{let v=+$('#i'+j).value;$('#o'+j).textContent=v+a[5];return v})
+let [svg,m,c]=labs[n](...vals)
+$('#view').innerHTML=svg
+$('#stats').innerHTML=m.map((v,j)=>j%2?'':'<div>'+v+'<b>'+m[j+1]+'</b></div>').join('')
+$('#caption').textContent=c}
+function pause(){clearInterval(timer);timer=null;if($('#play'))$('#play').textContent='▶ Play'}
+function play(){if(timer)return pause()
+$('#play').textContent='Ⅱ Pause'
+let el=$(n===2?'#i0':'#i2')
+timer=setInterval(()=>{el.value=(+el.value+3)%360;draw()},40)}
+function progress(){$('#progress').textContent=solved.size+' / 7 checks solved'}
+function show(j){
+pause();n=j;progress()
+let [name,title,intro,lab,controls,body,task,question,answer,test,choices,key,reason]=chapters[n]
+$('nav').innerHTML=chapters.map((a,i)=>`<button onclick="show(${i})" ${n===i?'class="active" aria-current="step"':''}><span>0${i+1}</span>${a[0]}</button>`).join('')
+$('nav .active').scrollIntoView({block:'nearest',inline:'center'})
+$('#page').innerHTML=`<div class=tag>Electromagnetism &nbsp; / &nbsp; Lesson 0${n+1}</div><h1>${title}</h1><p class=lead>${intro}</p>
+<div class=grid><article><div class=row><b>${lab}</b><div>${[2,3].includes(n)?'<button id="play" onclick="play()">▶ Play</button> ':''}<button id="reset">Reset</button></div></div>
+<svg id=view role="img" aria-label="${lab}" viewBox="0 0 480 297"></svg><div class=metrics id=stats></div>
+${controls.map(([l,min,max,val,step],i)=>`<label for="i${i}"><output id="o${i}"></output>${l}</label><input id="i${i}" type=range min="${min}" max="${max}" step="${step}" value="${val}" oninput="pause();draw()">`).join('')}
+<p id=caption></p><div class=try><b>Try it</b> &nbsp;${task}</div></article>
+<aside>${body}<details><summary>${question}</summary><p>${answer}</p></details></aside></div>
+<section class=quiz><div class=tag>Check your intuition</div><h2>${test}</h2>${choices.map(c=>'<button>'+c+'</button>').join('')}<p role=status></p></section>
+<footer><button onclick="show(n-1)" ${n?'':'disabled'}>← Previous</button><button class=go onclick="show((n+1)%7)">${n===6?'Return to flux':'Next · '+chapters[n+1][0]} →</button></footer>`
+$('#reset').onclick=()=>{pause();controls.forEach((a,i)=>$('#i'+i).value=a[3]);draw()}
+document.querySelectorAll('.quiz button').forEach((b,i)=>{b.onclick=()=>{
+document.querySelectorAll('.quiz button').forEach(z=>z.className='')
+b.className='active'
+let ok=i===key
+if(ok)solved.add(n)
+progress()
+$('.quiz p').textContent=(ok?'Correct. ':'Try again. ')+reason
+$('.quiz p').style.color=ok?T:R
+};if(solved.has(n)&&i===key)b.click()})
+draw();window.scrollTo(0,0)}
+show(0)
+</script></html>
