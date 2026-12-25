@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D PCB energy flow · Field Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9e6f1;font:16px/1.55 system-ui;color:#302e42}main{max-width:1100px;margin:auto;padding:clamp(10px,3vw,32px)}a,h2{color:#60418b}h1{font-size:clamp(32px,5vw,52px);line-height:1.1;letter-spacing:-.04em;margin:20px 0 12px}section{background:#faf9ff;border-radius:16px;padding:clamp(12px,2vw,24px);margin:18px 0}button,select{font:inherit;background:#e8e2f5;color:#42335e;border:1px solid #c9bedf;padding:8px;border-radius:8px;cursor:pointer}button[aria-pressed=true]{background:#634694;color:white}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}canvas{width:100%;height:clamp(330px,47vw,520px);display:block;touch-action:none;cursor:grab;background:#171a30;border-radius:12px;margin:12px 0}input{accent-color:#634694;max-width:100%}label{display:flex;align-items:center;gap:6px}h2{font-size:21px;margin:12px 0 6px}p{margin:8px 0 14px}.key{display:inline-block;width:105px;height:10px;background:linear-gradient(90deg,#304cba,#12bdcc,#f4dd55,#fe6343)}small{color:#554d67}details{margin-top:18px}summary{font-weight:bold;cursor:pointer}
+</style>
+<main>
+<a href="index.html">← PCB lessons</a> · <a href="Field-Lab.html">Field Lab</a>
+<h1>Where does the power travel?</h1>
+<p>Rotate the board and look between the trace and its return. Follow the power from the source to the load, then change the copper layout.</p>
+<section>
+<div class="row" id="layouts"><button>Continuous plane</button><button>Slot under trace</button><button>Distant plane</button><button>Long return wire</button></div>
+<canvas id="board" aria-label="Rotatable three-dimensional model of a copper signal trace, dielectric, return conductor, source, load and field vectors"></canvas>
+<div class="row"><select id="layer" aria-label="Field vectors"><option>Energy flow S</option><option>Electric field E</option><option>Magnetic field H</option><option>Current path</option></select><button id="pause">Pause</button><button id="reset">Reset view</button><label><input id="heat" type="checkbox" checked>Power map</label><label><input id="slice" type="checkbox">Cross-section</label></div>
+<p><small>Drag to orbit. Gold shows signal current, pink shows its return. The color scale shows relative |S| within each view. Low <span class="key"></span> High</small></p>
+<div class="row"><label>Rotate <input type="range" min="-180" max="180" value="-25" id="yaw"></label><label>Tilt <input type="range" min="5" max="88" value="27" id="tilt"></label><label>Zoom <input type="range" min="70" max="170" value="100" id="zoom"></label></div>
+<h2 id="title"></h2><p id="explain" aria-live="polite"></p>
+<p id="measure"></p>
+<small>Educational field approximation. Each layout uses a prescribed current path and a simplified charge distribution. Moving arrows indicate direction, with speed chosen for visibility.</small>
+</section>
+<section><h2>Read one point in the field</h2>
+<p>Start with the continuous plane. Imagine conventional current moving right from the source. Below the trace, the electric field points toward the plane. Curl your right fingers around the trace with your thumb along the current to find the magnetic field. Switch between E and H, then select energy flow.</p>
+<p><b>S = E × H</b> gives power per area in W/m². Its magnitude is EH sin θ, where θ is the angle between the fields. Between the conductors the two fields are nearly perpendicular. Their cross product points along the board. Integrating the forward component across a complete cross-section gives the transmitted power. A 5 V line feeding 100 Ω carries 50 mA and delivers 0.25 W in steady state.</p>
+<p>Surface charge on the copper shapes E. The outgoing and returning currents shape H. The fields can stay steady while the source continuously supplies energy. Inside the load, the electric field does work on charge carriers and the resistor heats up.</p>
+<h2>What happens when the switch closes?</h2>
+<p>The surface charge and fields adjust locally as the disturbance travels. A 10 cm guided path at 1.7 × 10⁸ m/s takes about 0.59 ns one way. An initial disturbance can also couple directly through space. Reflections then change the local voltage and current. The moving markers here visualize established flow. For time of flight and a reflected edge, use the <a href="servo_ground.html">Nano and servo transient lab</a>.</p>
+<h2>Three layout mistakes to check</h2>
+<p><b>Crossing a slot.</b> Follow the pink route around the opening. A longer return can increase loop inductance and disturb the impedance. Route the trace over continuous copper or move it around the slot together with its return.</p>
+<p><b>Putting the plane too far away.</b> More separation increases the area between paths. A wider field can overlap nearby traces. Choose a close reference layer and recalculate the width for the required impedance.</p>
+<p><b>Connecting ground by a long detour.</b> Even a small resistance can coexist with significant inductance. From V = L ΔI/Δt, a 20 nH loop carrying a 50 mA change in 2 ns develops 0.5 V. Route a return beside the signal. At a change between two ground reference planes, place a ground via near the signal via.</p>
+<details><summary>How the field map is calculated</summary>
+<p>The model divides the signal and return paths into short segments in 3D. It sums electric field contributions proportional to q r/|r|³ and magnetic contributions proportional to I dℓ × r/|r|³. Here r points from the segment to the sample point. Opposite equal total charges are distributed uniformly along the two paths. The vertical end connections carry current to close the loop. A small smoothing radius limits the field near the lines.</p>
+<p>The map samples |E × H| halfway through the board or on a vertical cut at its midpoint. The color scale uses a square-root transform and clips peaks. The displayed plane represents the return region, modeled as a single line of current. Actual plane currents spread out. The slot example illustrates one possible detour. Capacitive bridging, dielectric boundaries, radiation, conductor losses and the exact surface-charge solution are omitted. Use the maps for qualitative comparisons. Quantitative EMI, impedance and S-parameters require a full electromagnetic solution.</p></details>
+<p>Based on the supplied transcript, especially the chapters on field setup and energy delivery. <a href="https://www.youtube.com/watch?v=oI_X2cMHNe0&amp;t=833s">How Electricity Actually Works · 13:53</a></p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('board'), ctx=canvas.getContext('2d');
+const buttons=[...$('layouts').children];
+const cases=[
+ ['A close return confines the fields','Follow the arrows through the dielectric. The opposing currents are close together and their distant magnetic fields partly cancel.'],
+ ['A slot interrupts the return','The signal runs straight across the gap. The return bends around the end of the slot. Look at the field direction near the middle of the board.'],
+ ['A distant plane increases the loop area','Rotate toward a side view. The signal and return are farther apart along the entire route. The thicker board exaggerates this change for visibility.'],
+ ['A long ground wire makes a wide loop','The return takes a detour along the far edge. The signal has a DC connection, but the large loop can pick up changing magnetic flux.']
+];
+const add=(a,b)=>a.map((v,i)=>v+b[i]);
+const mul=(a,s)=>a.map(v=>v*s);
+const sub=(a,b)=>add(a,mul(b,-1));
+const length3=a=>Math.hypot(...a);
+const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
+let layout=0,h,signal,back,segments,tiles,arrows,width,height,scale,angle,elev;
+let phase=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function field(p){
+ let E=[0,0,0],H=[0,0,0];
+ for(const {center,dl,q} of segments){
+  const r=sub(p,center),k=(length3(r)**2+.09)**-1.5;
+  E=add(E,mul(r,q*k));
+  H=add(H,mul(cross(dl,r),k));
+ }
+ return [cross(E,H),E,H];
+}
+function pathLength(path){
+ return path.slice(1).reduce((sum,p,i)=>sum+length3(sub(p,path[i])),0);
+}
+function samplePath(path,charge){
+ const total=pathLength(path);
+ for(let i=1;i<path.length;i++){
+  const delta=sub(path[i],path[i-1]),n=Math.ceil(length3(delta)*2);
+  const dl=mul(delta,1/n);
+  for(let j=0;j<n;j++)segments.push({center:add(path[i-1],mul(dl,j+.5)),dl,q:charge*length3(dl)/total});
+ }
+}
+function rebuild(){
+ h=layout===2?4:2;
+ signal=[[-8,0,h],[8,0,h]];
+ back=[[8,0,0],[-8,0,0]];
+ if(layout===1)back=[[8,0,0],[2,0,0],[1,3.6,0],[-1,3.6,0],[-2,0,0],[-8,0,0]];
+ if(layout===3)back=[[8,0,0],[8,4,0],[-8,4,0],[-8,0,0]];
+ segments=[];tiles=[];arrows=[];
+ samplePath(signal,1);samplePath(back,-1);
+ samplePath([signal[1],back[0]],0);samplePath([back.at(-1),signal[0]],0);
+ const cut=$('slice').checked;
+ const point=(u,v)=>cut?[0,u,v]:[u,v,h/2];
+ const du=cut?.25:.4,dv=cut?.2:.32;
+ for(let u=cut?-5:-8;u<(cut?5:8)-.01;u+=du){
+  for(let v=cut?0:-4.8;v<(cut?h:4.8)-.01;v+=dv){
+   const value=length3(field(point(u+du/2,v+dv/2))[0]);
+   tiles.push({value,corners:[point(u,v),point(u+du,v),point(u+du,v+dv),point(u,v+dv)]});
+  }
+ }
+ const peak=tiles.map(t=>t.value).sort((a,b)=>b-a)[Math.floor(tiles.length*.025)];
+ for(const t of tiles){
+  const f=Math.min(1,Math.sqrt(t.value/peak));
+  t.color='hsla('+ (228-217*f) +',88%,56%,.68)';
+ }
+ for(let x=-7;x<=7;x+=2)for(let y=-3;y<=3;y+=1.5){
+  const p=[x,y,h/2];arrows.push({p,vectors:field(p)});
+ }
+ $('title').textContent=cases[layout][0];$('explain').textContent=cases[layout][1];
+ $('measure').textContent='Signal path 100 mm · Illustrated return path '+(pathLength(back)*6.25).toFixed(0)+' mm · Vertical spacing exaggerated';
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===layout));
+ draw();
+}
+function project([x,y,z]){
+ const a=x*Math.cos(angle)-y*Math.sin(angle),b=x*Math.sin(angle)+y*Math.cos(angle);
+ return [width/2+scale*a,height/2+scale*(b*Math.sin(elev)-(z-h/2)*Math.cos(elev))];
+}
+function polygon(points,color){
+ ctx.beginPath();for(const p of points)ctx.lineTo(...project(p));
+ ctx.closePath();ctx.fillStyle=color;ctx.fill();
+}
+function line(a,b,color,size){
+ ctx.beginPath();ctx.moveTo(...project(a));ctx.lineTo(...project(b));ctx.strokeStyle=color;ctx.lineWidth=size;ctx.stroke();
+}
+function vector(p,v,color,len){
+ const d=mul(v,len/(length3(v)||1)),end=add(p,d);
+ const [x,y]=project(end),[u,w]=project(p),theta=Math.atan2(y-w,x-u);
+ if(Math.hypot(x-u,y-w)<2)return;
+ line(p,end,color,1.8);
+ ctx.beginPath();ctx.moveTo(x,y);
+ for(const sign of [-1,1])ctx.lineTo(x-6*Math.cos(theta+sign*.5),y-6*Math.sin(theta+sign*.5));
+ ctx.fillStyle=color;ctx.fill();
+}
+function track(path,color,size){
+ for(let i=1;i<path.length;i++){
+  const start=path[i-1],v=sub(path[i],start);
+  line(start,path[i],color,size);
+  for(let j=phase;j<length3(v)-.35;j+=1.5)vector(add(start,mul(v,j/length3(v))),v,'#fff7e9',.45);
+ }
+}
+function plane(x1,x2,y1,y2,z,color){
+ polygon([[x1,y1,z],[x2,y1,z],[x2,y2,z],[x1,y2,z]],color);
+}
+function draw(){
+ angle=+$('yaw').value*Math.PI/180;elev=+$('tilt').value*Math.PI/180;
+ scale=Math.min(width/23,height/21)*$('zoom').value/100;
+ ctx.clearRect(0,0,width,height);
+ const copper='#996244';
+ if(layout===1){
+  plane(-9,-.6,-5,5,0,copper);plane(.6,9,-5,5,0,copper);plane(-.6,.6,3,5,0,copper);
+ }else if(layout!==3)plane(-9,9,-5,5,0,copper);
+ const corners=[[-9,-5,0],[9,-5,0],[9,5,0],[-9,5,0]];
+ corners.forEach((p,i)=>{
+  const q=corners[(i+1)%4],dz=[0,0,h];
+  polygon([p,q,add(q,dz),add(p,dz)],'#4bafb52b');
+  line(p,add(p,dz),'#81bdc4',1);line(add(p,dz),add(q,dz),'#81bdc4',1);
+ });
+ plane(-9,9,-5,5,h,'#4bbab520');
+ if($('heat').checked)for(const t of tiles)polygon(t.corners,t.color);
+ track(back,'#ff86be',5);
+ line(back.at(-1),signal[0],'#8cd8f8',8);line(signal[1],back[0],'#efb38b',8);
+ track(signal,'#ffc35e',7);
+ const mode=$('layer').selectedIndex;
+ if(mode<3)for(const {p,vectors} of arrows){
+  const v=vectors[mode],unit=mul(v,1/(length3(v)||1));
+  vector(mode===0?add(p,mul(unit,phase-.75)):p,v,['#fff6b0','#9afaff','#e4baff'][mode],1);
+ }
+ ctx.font='bold 14px system-ui';ctx.textAlign='center';
+ for(const [i,name] of ['Source','Load'].entries()){
+  const [x,y]=project(signal[i]);ctx.fillStyle='#171a30';ctx.fillRect(x-32,y-31,64,22);ctx.fillStyle='white';ctx.fillText(name,x,y-15);
+ }
+}
+function resize(){
+ width=canvas.clientWidth;height=canvas.clientHeight;
+ const ratio=devicePixelRatio||1;canvas.width=width*ratio;canvas.height=height*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);
+ if(tiles)draw();
+}
+buttons.forEach((b,i)=>b.onclick=()=>{layout=i;rebuild();});
+$('slice').onchange=rebuild;
+for(const id of ['yaw','tilt','zoom','layer','heat'])$(id).oninput=draw;
+$('reset').onclick=()=>{$('yaw').value=-25;$('tilt').value=27;$('zoom').value=100;draw();};
+let drag;
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,+$('yaw').value,+$('tilt').value];};
+canvas.onpointermove=e=>{
+ if(!drag)return;
+ $('yaw').value=((drag[2]+(e.clientX-drag[0])*.5+540)%360)-180;
+ $('tilt').value=drag[3]+(e.clientY-drag[1])*.4;draw();
+};
+canvas.onlostpointercapture=()=>drag=null;
+function updateButton(){$('pause').textContent=playing?'Pause':'Play';}
+$('pause').onclick=()=>{playing=!playing;updateButton();};
+let last=0;
+function animate(time){
+ if(playing && time-last>32){phase=(phase+.04)%1.5;draw();last=time;}
+ requestAnimationFrame(animate);
+}
+resize();rebuild();updateButton();window.addEventListener('resize',resize);requestAnimationFrame(animate);
+</script></html>
