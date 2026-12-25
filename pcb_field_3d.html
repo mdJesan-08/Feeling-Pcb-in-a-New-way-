@@ -9,16 +9,27 @@
 <h1>Where does the power travel?</h1>
 <p>Rotate the board and look between the trace and its return. Follow the power from the source to the load, then change the copper layout.</p>
 <section>
-<div class="row" id="layouts"><button>Continuous plane</button><button>Slot under trace</button><button>Distant plane</button><button>Long return wire</button></div>
+<button id="nanoButton">Arduino Nano + servo</button><div class="row" id="layouts" style="margin-top:8px"><button>Continuous plane</button><button>Slot under trace</button><button>Distant plane</button><button>Long return wire</button></div>
+<div id="nanoPanel" hidden>
+<h2 id="nano">What voltage reaches the servo?</h2>
+<div class="row"><button id="connected">Common ground</button><button id="floating">Separate grounds</button><button id="replay">Replay D9 edge</button><input aria-label="Time in nanoseconds" id="scrub" type="range" min="0" max="20" step=".01"><output id="stamp"></output></div>
+<p id="meter" style="font-variant-numeric:tabular-nums;font-weight:bold"></p>
+<small id="stage"></small>
+<p>Gold wire · D9. Pink wire · return. Dashed pink · displacement current through stray capacitance, drawn as an equivalent path. Cyan arrows · E. Purple · H. Yellow · net power. White line · wavefront.</p>
+</div>
 <canvas id="board" aria-label="Rotatable three-dimensional model of a copper signal trace, dielectric, return conductor, source, load and field vectors"></canvas>
-<div class="row"><select id="layer" aria-label="Field vectors"><option>Energy flow S</option><option>Electric field E</option><option>Magnetic field H</option><option>Current path</option></select><button id="pause">Pause</button><button id="reset">Reset view</button><label><input id="heat" type="checkbox" checked>Power map</label><label><input id="slice" type="checkbox">Cross-section</label></div>
+<div class="row"><select id="layer" aria-label="Field vectors"><option>Energy flow S</option><option>Electric field E</option><option>Magnetic field H</option><option>Current path</option><option>Combined E, H and S</option></select><button id="pause">Pause</button><button id="reset">Reset view</button><label><input id="heat" type="checkbox" checked>Power map</label><label><input id="slice" type="checkbox">Cross-section</label></div>
 <p><small>Drag to orbit. Gold shows signal current, pink shows its return. The color scale shows relative |S| within each view. Low <span class="key"></span> High</small></p>
 <div class="row"><label>Rotate <input type="range" min="-180" max="180" value="-25" id="yaw"></label><label>Tilt <input type="range" min="5" max="88" value="27" id="tilt"></label><label>Zoom <input type="range" min="70" max="170" value="100" id="zoom"></label></div>
-<h2 id="title"></h2><p id="explain" aria-live="polite"></p>
+<div id="pcbInfo"><h2 id="title"></h2><p id="explain" aria-live="polite"></p>
 <p id="measure"></p>
-<small>Educational field approximation. Each layout uses a prescribed current path and a simplified charge distribution. Moving arrows indicate direction, with speed chosen for visibility.</small>
+<small>Educational field approximation. Each layout uses a prescribed current path and a simplified charge distribution. Moving arrows indicate direction, with speed chosen for visibility.</small></div>
 </section>
-<section><h2>Read one point in the field</h2>
+<section><h2>Why the ground wire changes the reading</h2>
+<p>The servo subtracts its own ground voltage from D9. With a shared ground, the 20 pF input charges toward 5 V. With separate grounds, assume a 5 pF stray return. The same incremental charge appears on both series capacitors. From Q = CV, the input gets 5 × 5/(20 + 5) = 1 V. Its ground shifts by 4 V relative to the Nano. The external supply still provides 5 V across the servo power pins.</p>
+<p>Pause near 3 ns to see the outgoing wave. Near 5 ns the charging current peaks. Watch H and power fade while E persists. The input current returns through the common wire or via displacement current in surrounding insulation. The motor has its own supply loop. Rotor motion and motor load are outside this input model.</p>
+<p>The 3D replay uses the <a href="servo_ground.html">Nano lab’s 1 m matched-source model</a>. A 5 V step launches 2.5 V into 100 Ω. After 5 ns the pin voltage rises as 5[1 − exp(−Δt/RC)], where R = 100 Ω and C is the series equivalent. The moving arrows use local line voltage, current and their product. The floating path represents a lumped capacitor. Its placement and the field shapes are schematic. Actual stray fields depend on the surroundings. The PCB field calculation below applies to the four board layouts.</p>
+<h2>Read one point in the field</h2>
 <p>Start with the continuous plane. Imagine conventional current moving right from the source. Below the trace, the electric field points toward the plane. Curl your right fingers around the trace with your thumb along the current to find the magnetic field. Switch between E and H, then select energy flow.</p>
 <p><b>S = E × H</b> gives power per area in W/m². Its magnitude is EH sin θ, where θ is the angle between the fields. Between the conductors the two fields are nearly perpendicular. Their cross product points along the board. Integrating the forward component across a complete cross-section gives the transmitted power. A 5 V line feeding 100 Ω carries 50 mA and delivers 0.25 W in steady state.</p>
 <p>Surface charge on the copper shapes E. The outgoing and returning currents shape H. The fields can stay steady while the source continuously supplies energy. Inside the load, the electric field does work on charge carriers and the resistor heats up.</p>
@@ -135,6 +146,7 @@ function draw(){
  angle=+$('yaw').value*Math.PI/180;elev=+$('tilt').value*Math.PI/180;
  scale=Math.min(width/23,height/21)*$('zoom').value/100;
  ctx.clearRect(0,0,width,height);
+ if(nano){servoFrame();return;}
  const copper='#996244';
  if(layout===1){
   plane(-9,-.6,-5,5,0,copper);plane(.6,9,-5,5,0,copper);plane(-.6,.6,3,5,0,copper);
@@ -165,7 +177,7 @@ function resize(){
  const ratio=devicePixelRatio||1;canvas.width=width*ratio;canvas.height=height*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);
  if(tiles)draw();
 }
-buttons.forEach((b,i)=>b.onclick=()=>{layout=i;rebuild();});
+buttons.forEach((b,i)=>b.onclick=()=>{layout=i;setMode(false);});
 $('slice').onchange=rebuild;
 for(const id of ['yaw','tilt','zoom','layer','heat'])$(id).oninput=draw;
 $('reset').onclick=()=>{$('yaw').value=-25;$('tilt').value=27;$('zoom').value=100;draw();};
@@ -178,11 +190,148 @@ canvas.onpointermove=e=>{
 };
 canvas.onlostpointercapture=()=>drag=null;
 function updateButton(){$('pause').textContent=playing?'Pause':'Play';}
-$('pause').onclick=()=>{playing=!playing;updateButton();};
+$('pause').onclick=()=>{if(nano&&ns>=20)ns=0;playing=!playing;updateButton();};
 let last=0;
 function animate(time){
- if(playing && time-last>32){phase=(phase+.04)%1.5;draw();last=time;}
+ if(playing && time-last>32){if(nano){
+   ns=Math.min(20,ns+Math.min(80,time-last)/600);
+   if(ns>=20){playing=false;updateButton();}
+  }
+  phase=(phase+.04)%1.5;draw();last=time;}
  requestAnimationFrame(animate);
 }
-resize();rebuild();updateButton();window.addEventListener('resize',resize);requestAnimationFrame(animate);
+let nano=location.hash==='#nano', common=true, ns=3;
+function block(x,y,z,w,d,height,color){
+ const base=[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]];
+ const top=base.map(p=>add(p,[0,0,height]));
+ for(let i=0;i<4;i++){
+  const j=(i+1)%4;
+  polygon([base[i],base[j],top[j],top[i]],color);
+  polygon([base[i],base[j],top[j],top[i]],i%2?'#0004':'#0006');
+ }
+ polygon(top,color);
+}
+function caption(p,text,color='white'){
+ const [x,y]=project(p);
+ ctx.font='bold 13px system-ui';ctx.textAlign='center';
+ const w=ctx.measureText(text).width+10;
+ const left=Math.max(0,Math.min(width-w,x-w/2));
+ ctx.fillStyle='#14172bea';ctx.fillRect(left,y-16,w,21);
+ ctx.fillStyle=color;ctx.fillText(text,left+w/2,y);
+}
+function servoFrame(){
+ scale=Math.min(width/29,height/22)*$('zoom').value/100;
+ h=0;
+ const ratio=common?1:.2;
+ const tau=2*ratio;
+ // 5 ns flight time, matched source. The returning voltage wave subtracts from current.
+ function sample(x){
+  const delay=(x+6)*5/12;
+  if(ns<delay)return [0,0];
+  const age=ns-(10-delay);
+  if(age<0)return [2.5,25];
+  const decay=Math.exp(-age/tau);
+  return [5*(1-decay),50*decay];
+ }
+ const [pin,current]=sample(6);
+ const mode=$('layer').selectedIndex;
+ const gap=common?3:5;
+ const lower=1.5-gap;
+ const middle=1.5-gap/2;
+ // The separate supply connects only to the servo.
+ for(const [x,color] of [[7,'#fd95af'],[9,'#ff795d']]){
+  line([x,0,-1.2],[x,5,-1.2],color,4);
+ }
+ block(6,4,-1.8,4,2.5,1.3,'#8070ae');
+ block(-11,-1.6,-1.5,5,3.2,.4,'#238ca2');
+ block(-11.6,-.9,-1.1,1.6,1.8,.7,'#ced7e5');
+ block(-9.1,-.75,-1.1,1.6,1.5,.35,'#252d45');
+ for(let i=0;i<9;i++)for(const y of [-1.4,1.2])block(-10.6+i*.48,y,-1.1,.2,.2,.45,'#ecc57b');
+ block(6,-1.7,-1.5,4,3.4,3,'#426fc6');
+ block(6.6,-.7,1.5,1.4,1.4,.65,'#ccd4f2');
+ block(7.05,-2.2,2.15,.5,4.4,.24,'#faf6ef');
+ line([-6,0,-1],[-6,0,1.5],'#ffc45c',4);
+ line([-6,0,1.5],[6,0,1.5],'#ffc45c',5);
+ if(common)line([6,0,lower],[-6,0,lower],'#ff91be',5);
+ else{
+  ctx.setLineDash([4,6]);
+  line([6,0,-1.5],[6,0,lower],'#ffaed8',2);
+  line([6,0,lower],[-6,0,lower],'#ffaed8',2);
+  line([-6,0,lower],[-6,0,-1.5],'#ffaed8',2);
+  ctx.setLineDash([]);
+ }
+ for(let i=0;i<48;i++){
+  const x=-6+i/4;
+  const [v,mA]=sample(x+.125);
+  if($('heat').checked && mA>0){
+   const f=Math.min(1,v*mA/62.5);
+   polygon([[x,0,lower],[x+.25,0,lower],[x+.25,0,1.5],[x,0,1.5]],'hsla('+(220-208*f)+',90%,57%,'+(.5*f)+')');
+  }
+ }
+ for(let i=0;i<10;i++){
+  const x=-5.5+i*1.2;
+  const [v,mA]=sample(x);
+  if(!v&&!mA)continue;
+  if(mode===0||mode===4){
+   const power=v*mA/62.5;
+   if(power>.01)vector([x-.42,0,middle],[1,0,0],'#ffe384',.85*power);
+  }
+  if((mode===1||mode===4)&&v>.02)vector([x,0,1.35],[0,0,-1],'#72edff',(gap-.4)*v/5);
+  if((mode===2||mode===4)&&mA>.3){
+   vector([x,-.9,middle],[0,1,0],'#daaaff',2.8*mA/50);
+   if(i%3===1){
+    ctx.beginPath();
+    for(let j=0;j<=32;j++){
+     const a=j*Math.PI/16;
+     ctx.lineTo(...project([x,Math.sin(a),1.5-Math.cos(a)]));
+    }
+    ctx.strokeStyle='#c892ff99';ctx.lineWidth=1;ctx.stroke();
+   }
+  }
+  if(mA>.2){
+   const offset=(ns*.9)%1.2;
+   vector([x-.48+offset,0,1.5],[1,0,0],'#fff7d8',.55);
+   vector([x+.48-offset,0,lower],[-1,0,0],'#ffbbdc',.55);
+  }
+ }
+ if(ns<10){
+  const x=ns<5?-6+2.4*ns:6-2.4*(ns-5);
+  line([x,0,1.5],[x,0,lower],'white',1.7);
+ }
+ caption([-8.5,0,1.8],'Nano · D9');
+ caption([8,0,3.1],'Servo');
+ caption([8,6,-2.2],'5 V supply');
+ caption([0,0,lower-1.3],common?'Ground wire':'Stray coupling · 5 pF','#ffbbdc');
+ $('scrub').value=ns;
+ $('stamp').textContent=ns.toFixed(1)+' ns';
+ $('meter').textContent='Servo input '+(pin*ratio).toFixed(2)+' V   ·   Ground shift '+(pin*(1-ratio)).toFixed(2)+' V   ·   Charging current '+current.toFixed(2)+' mA';
+ $('stage').textContent=ns<5?'The edge is traveling toward the servo.':ns<10?'The input is charging. The reflected wave travels back toward D9.':'The driver has received the first reflection. The input settles as current decays.';
+}
+function setMode(active){
+ nano=active;
+ $('nanoPanel').hidden=!active;
+ $('pcbInfo').hidden=active;
+ $('slice').parentElement.style.display=active?'none':'';
+ $('nanoButton').setAttribute('aria-pressed',active);
+ $('layer').options[4].disabled=!active;
+ $('layer').selectedIndex=active?4:0;
+ $('yaw').value=active?-12:-25;
+ $('tilt').value=active?35:27;
+ $('zoom').value=100;
+ if(active){
+  for(const b of buttons)b.setAttribute('aria-pressed',false);
+  $('connected').setAttribute('aria-pressed',common);
+  $('floating').setAttribute('aria-pressed',!common);
+  draw();
+ }else rebuild();
+}
+function replayEdge(){
+ ns=0;playing=true;updateButton();draw();
+}
+$('nanoButton').onclick=()=>{setMode(true);replayEdge();};
+$('connected').onclick=()=>{common=true;setMode(true);replayEdge();};
+$('floating').onclick=()=>{common=false;setMode(true);replayEdge();};
+$('replay').onclick=replayEdge;
+$('scrub').oninput=()=>{ns=+$('scrub').value;playing=false;updateButton();draw();};
+resize();rebuild();setMode(nano);updateButton();window.addEventListener('resize',resize);requestAnimationFrame(animate);
 </script></html>
