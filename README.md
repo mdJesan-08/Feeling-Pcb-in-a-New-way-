@@ -22,6 +22,8 @@
 
 **[Why your servo needs a common ground →](https://mdjesan-08.github.io/Feeling-Pcb-in-a-New-way-/servo_ground.html)**
 
+**[3D PCB energy flow →](https://mdjesan-08.github.io/Feeling-Pcb-in-a-New-way-/pcb_field_3d.html)**
+
 Explore surface charge, electromagnetic fields and energy flow on a PCB.
 
-For offline viewing, download all eleven HTML files into the same folder and open any file in a browser. The diagrams work offline. The two reference videos require internet access.
+For offline viewing, download all twelve HTML files into the same folder and open any file in a browser. The diagrams work offline. The two reference videos require internet access.
