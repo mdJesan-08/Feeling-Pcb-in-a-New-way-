@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Why your servo needs a common ground · Class 12 Physics</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9e6f1;color:#302e42;font:16px/1.6 system-ui,sans-serif}main{max-width:1020px;margin:auto;padding:clamp(12px,4vw,44px)}a,h2{color:#60418b}h1{font-size:clamp(32px,5vw,54px);line-height:1.08;letter-spacing:-.04em;margin:22px 0 12px}h2{line-height:1.2;margin:10px 0}section{background:#faf9ff;border:1px solid #cbc5db;border-radius:16px;padding:clamp(12px,3vw,26px);margin:20px 0}button,select{font:inherit;padding:8px 12px;border:1px solid #bcb2ce;border-radius:8px;background:#eee9fa;color:#433455;cursor:pointer}button[aria-pressed=true],#play{background:#634694;color:white}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}canvas{display:block;width:100%;border-radius:10px;background:#25253b;margin:14px 0}input{width:100%;accent-color:#674398}output,b{font-weight:650;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}small,figcaption{color:#574f69;font-size:14px}figure{margin:0}.eq{background:#eee9fa;border-left:3px solid #7857a8;padding:12px;overflow-wrap:anywhere}#summary{margin:12px 0;color:#593586}#time{flex:1;min-width:100px}@media(max-width:680px){.grid{grid-template-columns:1fr}.wide{overflow:auto}.wide canvas{min-width:620px}}
+</style>
+<main>
+<a href="index.html">← PCB lessons</a> · <a href="Field-Lab.html">Field Lab</a>
+<h1>Why your servo needs a common ground</h1>
+<p>Power the Nano from USB and the servo from a separate 5 V supply. Send one rising edge from D9. What voltage does the servo actually see between its signal pin and its own ground?</p>
+<section>
+<div class="row"><button id="bond">Common ground</button><button id="open">Separate grounds</button><label>Overlay <select id="layer"><option>Electric field</option><option>Magnetic field</option><option>Power flow</option></select></label></div>
+<div class="wide"><canvas id="scene" width="1640" height="700" aria-label="Nano D9 signal wire, servo, separate supply and signal return path"></canvas></div>
+<small>Gold arrows follow conventional signal current. Pink arrows follow motor supply current when the motor draws power. The shaded region shows where the selected field or power flow has reached. Motion is slowed down.</small>
+<div class="row"><button id="play">Play</button><button id="restart">Replay edge</button><input id="time" type="range" aria-label="Time in nanoseconds" min="0" max="24" step=".05" value="9"><output id="clock"></output></div>
+<div id="summary"></div>
+<div class="grid">
+<label>Input capacitance · <output id="cinText"></output><input id="cin" type="range" min="5" max="100" value="20"></label>
+<label>Stray return capacitance · <output id="cpText"></output><input id="cp" type="range" min="1" max="150" value="5"></label>
+</div>
+<figure><canvas id="scope" width="1400" height="420" aria-label="Voltage versus time for the signal pin, servo ground and differential input voltage"></canvas><figcaption>Violet shows the signal pin relative to Nano ground. Orange shows servo ground relative to Nano ground. Cyan shows their difference, which the receiver measures. With a ground wire, violet and cyan coincide.</figcaption></figure>
+<p><b>Try it.</b> Select separate grounds. With 20 pF at the input, increase the stray return from 5 pF to 100 pF. The final voltage change across the input rises from 1 V to about 4.17 V. Reconnect ground and compare. These values describe one edge with initially uncharged capacitors.</p>
+</section>
+<section>
+<h2>1 · Where does the current go?</h2>
+<p>Trace the gold arrows. During a rising edge, the Nano supplies charge through D9. A changing electric field across the servo input capacitance produces displacement current. The return wire carries current back toward the Nano. Its supply and local decoupling complete the loop. Once this ideal input is charged, its current falls to zero. A falling edge reverses the charging current.</p>
+<p class="eq">Q = CV &nbsp; · &nbsp; i = C dV/dt</p>
+<p>Changing 20 pF by 5 V in 10 ns requires 10 mA on average. The separate motor supply carries the much larger motor current through its own pair of wires. Connect the Nano ground to the servo ground near the servo connector and route D9 alongside its return. Give the motor a direct return to its supply. The two positive supply rails stay separate in this example.</p>
+<h2>2 · How can an isolated ground move?</h2>
+<p>The receiver subtracts two potentials. If D9 is 5 V above Nano ground and the servo ground has risen to 4 V, the receiver sees only 1 V. The motor supply can still maintain 5 V between its own terminals while both terminals move together relative to the Nano.</p>
+<p>With the wire removed, model the stray capacitance Cₚ between the two grounds in series with the input capacitor Cᵢₙ. Both acquire the same magnitude of incremental charge. Use V = Q/C on each and add their voltages.</p>
+<p class="eq">ΔVᵢₙ = ΔVpin × Cₚ / (Cₚ + Cᵢₙ)</p>
+<p>The environment can change Cₚ. A hand, USB cable or instrument can alter the result. Leakage, protection diodes, initial charge and other connections determine the longer-term voltage. The servo’s input thresholds depend on its electronics.</p>
+</section>
+<section>
+<h2>3 · Cut across the two wires</h2>
+<div class="grid"><figure><canvas id="map" width="720" height="580" aria-label="Calculated color map for two round conductors with electric or magnetic arrows and forward power density"></canvas><figcaption id="mapText"></figcaption></figure>
+<div><label>Wire center spacing · <output id="gapText"></output><input type="range" id="gap" min="2" max="14" step=".5" value="5"></label>
+<p>Look toward the servo during an incoming wave. The upper conductor carries current into the screen, the lower one out. Switch overlays at the top or here.</p>
+<select id="mapLayer" aria-label="Cross-section field"><option>Electric field</option><option>Magnetic field</option><option>Power flow</option></select>
+<p>Between the wires E points down and H points left in this view. The right-hand rule gives S = E × H into the screen. Each cross marks power toward the servo. Bring the wires closer and observe the field far from the pair.</p></div></div>
+<p>This cross-section always illustrates a connected pair. It uses the analytical two-cylinder solution in a uniform dielectric, with 0.5 mm radius and fixed voltage. The colors show relative magnitude on a compressed scale. A floating circuit would need the shapes and positions of the surrounding conductors for a comparable field solution.</p>
+</section>
+<section>
+<h2>4 · How far does the edge travel?</h2>
+<p>Each length of wire stores electric energy ½CV² and magnetic energy ½LI². Applying i = C dV/dt and V = L di/dt to successive short sections gives a traveling wave. For a low-loss line, capacitance and inductance per metre determine its speed and impedance.</p>
+<p class="eq">v = 1/√(L′C′) &nbsp; · &nbsp; Z₀ = √(L′/C′) &nbsp; · &nbsp; delay = length / v</p>
+<p>A 1 m line at 2 × 10⁸ m/s has 5 ns of delay. A 50 Hz servo pulse repeats every 20 ms, yet its edges can change in nanoseconds. The first edge reaches the receiver before a reflection can return to the driver. A voltage reference is also necessary for reading a sustained logic level.</p>
+<details><summary>How the simulation works</summary>
+<p>The scope uses an ideal 5 V step, a matched 100 Ω source and a lossless 100 Ω line. The driver launches 2.5 V. The capacitive load initially acts like a short for the step and eventually like an open. The reflected voltage is the load voltage minus the incident 2.5 V. The matched source absorbs the returning wave.</p>
+<p>After arrival, Vpin = 5[1 − exp(−(t − 5 ns)/(Z₀Ceq))]. With common ground Ceq = Cᵢₙ. For the floating illustration Ceq = CᵢₙCₚ/(Cᵢₙ + Cₚ). The model places all stray return capacitance at the load and keeps the same ideal line for comparison. The moving overlay illustrates the forward front and the gold arrows use the calculated net line current. The cross-section spacing control affects only the field map.</p>
+<p>These are teaching models. Actual Nano output resistance, cable geometry, input protection, motor switching, leakage and radiation would require device data and a more complete model. The field map is an analytical cross-section, independent of any commercial full-wave solver.</p></details>
+</section>
+</main>
+<script>
+const el = id => document.getElementById(id);
+function context(id) {
+  const ctx = el(id).getContext('2d');
+  ctx.scale(2,2);
+  return ctx;
+}
+const scene = context('scene'), scope = context('scope'), map = context('map');
+const gold='#ffda83', pink='#f8a6c4', cyan='#65eced', white='#f4f2ff';
+let bonded=true, running=false, last=0;
+function line(c,x,y,u,v,color,w=2) {
+  c.strokeStyle=color; c.lineWidth=w; c.beginPath(); c.moveTo(x,y); c.lineTo(u,v); c.stroke();
+}
+function label(c,s,x,y,color=white,size=15) {
+  c.fillStyle=color; c.font=size+'px system-ui'; c.fillText(s,x,y);
+}
+function box(c,x,y,w,h,color) {
+  c.fillStyle=color; c.fillRect(x,y,w,h);
+}
+function arrow(c,x,y,dx,dy,color,size=5) {
+  c.save(); c.translate(x,y); c.rotate(Math.atan2(dy,dx));
+  const d=Math.hypot(dx,dy);
+  line(c,0,0,d,0,color,1.6);
+  line(c,d-size,-size*.65,d,0,color,1.6);
+  line(c,d-size,size*.65,d,0,color,1.6);
+  c.restore();
+}
+function draw() {
+  const t=+el('time').value, input=+el('cin').value, stray=+el('cp').value;
+  const fraction=bonded?1:stray/(input+stray);
+  const tau=.1*input*fraction;
+  const pin=time=>5*(1-Math.exp(-Math.max(0,time-5)/tau));
+  const mode=el('layer').selectedIndex;
+  el('clock').textContent=t.toFixed(2)+' ns';
+  el('cinText').textContent=input+' pF';
+  el('cpText').textContent=stray+' pF';
+  el('cp').disabled=bonded;
+  el('bond').setAttribute('aria-pressed',bonded);
+  el('open').setAttribute('aria-pressed',!bonded);
+  el('summary').textContent='At the servo · '+pin(t).toFixed(2)+' V − '+(pin(t)*(1-fraction)).toFixed(2)+' V = '+(pin(t)*fraction).toFixed(2)+' V across the input';
+  const c=scene;
+  c.clearRect(0,0,820,350);
+  box(c,28,67,136,154,'#266b7c');
+  for(let i=0;i<9;i++) for(const y of [75,209]) box(c,35+i*14,y,7,6,gold);
+  box(c,20,122,35,44,'#bfcbd5'); box(c,62,115,42,42,'#1c2932');
+  label(c,'Nano · USB',46,101); label(c,'D9',123,119);label(c,'GND',112,194);
+  box(c,615,58,172,168,'#4363a0');box(c,638,70,123,39,'#344977');
+  label(c,'Servo',673,95);label(c,'IN',625,126);label(c,'GND',625,199);
+  line(c,652,120,680,120,white);line(c,680,120,680,149,white);
+  line(c,663,149,697,149,white);line(c,663,157,697,157,white);
+  line(c,680,157,680,193,white);line(c,680,193,724,193,white);
+  label(c,'Cin',703,157);
+  box(c,583,269,204,55,'#5b486b');label(c,'External 5 V supply',604,304);
+  line(c,763,270,763,122,pink,3);line(c,724,193,724,270,pink,3);
+  arrow(c,763,257,0,-22,pink);arrow(c,724,233,0,22,pink);label(c,'+',757,284);label(c,'−',718,284);
+  const front=164+451*Math.min(1,t/5);
+  const color=[cyan,'#cfafff',gold][mode];
+  box(c,164,121,front-164,70,color+'21');
+  line(c,164,120,615,120,'#da9769',5);
+  if(bonded) line(c,164,193,615,193,'#da9769',5);
+  else {
+    c.setLineDash([6,6]);line(c,164,193,164,257,cyan);line(c,164,257,380,257,cyan);
+    line(c,395,257,559,257,cyan);line(c,559,257,559,193,cyan);line(c,559,193,615,193,cyan);c.setLineDash([]);
+    for(const x of [380,395])line(c,x,239,x,275,white,3);
+    label(c,'Stray capacitance through surroundings',211,303,cyan);
+  }
+  label(c,'D9 signal · 1 m',301,65);
+  label(c,bonded?'Signal return':'No ground wire',318,222,white);
+  for(let x=185;x<front-10;x+=37){
+    const delay=5*(x-164)/451;
+    const current=t<10-delay?25:50*Math.exp(-(t-10+delay)/tau);
+    if(current>.2) {
+      c.globalAlpha=Math.min(1,current/12);
+      arrow(c,x,103,18,0,gold);
+      arrow(c,x+18,bonded?179:245,-18,0,gold);
+      c.globalAlpha=1;
+    }
+    const voltage=t<10-delay?2.5:pin(t-5+delay);
+    c.globalAlpha=Math.min(1,[voltage/2.5,current/25,current*voltage/62.5][mode]);
+    if(mode===0)arrow(c,x,133,0,27,cyan);
+    else if(mode===1)label(c,'⊗',x,155,color,21);
+    else arrow(c,x,150,20,0,gold);
+    c.globalAlpha=1;
+  }
+  if(t<5)line(c,front,113,front,198,white);
+  label(c,t<5?'Incident wave →':t<10?'Reflected wave ←':'Reflection reached source',255,32,color,17);
+  if(t>=5 && t<10)line(c,615-(t-5)*90.2,113,615-(t-5)*90.2,198,pink);
+  const g=scope;
+  g.clearRect(0,0,700,210);
+  for(let v=0;v<=5;v++){
+    const y=167-25*v;
+    line(g,49,y,666,y,'#494960',1);label(g,v+' V',8,y+5);
+  }
+  for(const x of [0,5,10,15,20,24])label(g,x+' ns',40+25*x,194);
+  for(const [scale,color] of [[1,'#ccb6ff'],[1-fraction,'#ffb76e'],[fraction,cyan]]){
+    g.beginPath();g.strokeStyle=color;g.lineWidth=2.6;
+    for(let i=0;i<=1200;i++)g.lineTo(50+i/2,167-25*pin(i/50)*scale);
+    g.stroke();
+  }
+  line(g,50+t*25,36,50+t*25,170,white,1.5);
+  label(g,'D9 at receiver',50,23,'#ccb6ff',17);label(g,'Servo GND',255,23,'#ffb76e',17);label(g,'Input difference',460,23,cyan,17);
+}
+function fieldMap() {
+  const gap=Number(el('gap').value), mode=el('layer').selectedIndex;
+  el('gapText').textContent=gap+' mm';
+  el('mapText').textContent=['Electric field · arrows run from positive to negative copper.','Magnetic field · arrows curl around opposite currents.','Power density · crosses point into the screen.'][mode]+' Dark blue → turquoise → yellow indicates increasing magnitude.';
+  const pole=Math.sqrt((gap/2)**2-.25), scale=2*Math.acosh(gap);
+  function field(x,y) {
+    const top=x*x+(y+pole)**2, bottom=x*x+(y-pole)**2;
+    return [(x/top-x/bottom)/scale,((y+pole)/top-(y-pole)/bottom)/scale];
+  }
+  for(let y=0;y<290;y+=2)for(let x=0;x<360;x+=2){
+    const [a,b]=field((x-180)/14,(y-145)/14);
+    const strength=Math.hypot(a,b);
+    const value=Math.min(1,Math.log1p(90*(mode===2?strength**2:strength))/4);
+    const rgb=value<.5?[32,35+320*value,69+255*value]:[32+440*(value-.5),195+70*(value-.5),196-266*(value-.5)];
+    box(map,x,y,2,2,'rgb('+rgb.join(',')+')');
+  }
+  for(let y=13;y<287;y+=22)for(let x=15;x<350;x+=22){
+    const [a,b]=field((x-180)/14,(y-145)/14);
+    const mag=Math.hypot(a,b);
+    if(mode===2){if(mag>.025)label(map,'⊗',x-5,y+4,white,13);}
+    else arrow(map,x,y,11*(mode?-b:a)/mag,11*(mode?a:b)/mag,white,3);
+  }
+  for(const sign of [-1,1]){
+    const y=145+sign*gap*7;
+    map.beginPath();map.arc(180,y,7,0,2*Math.PI);map.fillStyle='#6d341f';map.fill();
+    label(map,sign<0?'+':'−',175,y+5);
+  }
+}
+function setLayer(event) {
+  el('mapLayer').selectedIndex=el('layer').selectedIndex=event.target.selectedIndex;
+  fieldMap();draw();
+}
+function animate(now) {
+  if(!running)return;
+  const time=el('time');
+  time.value=Math.min(24,Number(time.value)+(now-last)/500);
+  last=now;
+  draw();
+  if(Number(time.value)>=24)toggle(false);
+  else frame=requestAnimationFrame(animate);
+}
+let frame;
+function toggle(on) {
+  cancelAnimationFrame(frame);
+  running=on;
+  el('play').textContent=on?'Pause':'Play';
+  if(on){
+    if(+el('time').value===24)el('time').value=0;
+    last=performance.now();
+    frame=requestAnimationFrame(animate);
+  }
+}
+el('bond').onclick=()=>{bonded=true;draw();};
+el('open').onclick=()=>{bonded=false;draw();};
+el('play').onclick=()=>toggle(!running);
+el('restart').onclick=()=>{el('time').value=0;toggle(true);};
+el('time').oninput=()=>{toggle(false);draw();};
+el('cp').oninput=el('cin').oninput=draw;
+el('gap').oninput=fieldMap;
+el('layer').onchange=el('mapLayer').onchange=setLayer;
+draw();
+fieldMap();
+</script>
+</html>
