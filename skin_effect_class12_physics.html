@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skin Effect with Class 12 Physics</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9e6f1;color:#302e42;font:16px/1.6 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:clamp(16px,5vw,48px)}h1{font-size:clamp(32px,6vw,56px);line-height:1.08;letter-spacing:-.04em}h2{color:#60418b}a{color:#60418b}section{background:#faf9ff;border:1px solid #c9c3d9;border-radius:16px;padding:clamp(14px,4vw,28px);margin:20px 0}button{font:inherit;padding:8px 14px;border:1px solid #bcb2ce;border-radius:7px;background:#e2dcef;color:#433455;cursor:pointer}button[aria-pressed=true]{background:#634694;color:white}input{width:100%;accent-color:#634694}output{font-weight:650}svg{width:100%;height:auto;background:#eeeaf6;border-radius:10px}svg text{fill:#302e42;font:15px system-ui,sans-serif}.formula{background:#eeeaf6;padding:10px 14px;font-size:1.15rem}figure{margin:18px 0}figcaption{color:#514e65}
+</style>
+<main>
+<nav aria-label="Lessons"><a href="index.html">← PCB lessons</a> · <a href="Field-Lab.html">Field Lab</a></nav>
+<h1>Skin Effect with Class 12 Physics</h1>
+<p>In a long, uniform copper conductor, steady DC spreads through the cross-section. At high frequency, alternating current is concentrated near the surfaces. The same copper then has a higher AC resistance.</p>
+<section>
+<h2>Look through the copper</h2>
+<p>Compare steady DC and AC in a 35 µm copper slab. Imagine slicing across the direction of current. The horizontal axis runs from one copper face through the center to the other face.</p>
+<button type="button" id="dc" aria-pressed="true">Steady DC</button>
+<button type="button" id="ac" aria-pressed="false">Sinusoidal AC</button>
+<p><label for="frequency">AC frequency · <output id="frequencyValue"></output></label>
+<input id="frequency" type="range" min="3" max="9" step=".1" value="9"></p>
+<figure>
+<svg id="diagram" viewBox="0 0 520 240" role="img" aria-labelledby="diagramTitle">
+<title id="diagramTitle">Current-density amplitude across the copper thickness</title>
+<g id="copper"></g>
+<path d="M50 75V190H470" stroke="#746783" fill="none"/>
+<path id="profile" stroke="#634694" stroke-width="3" fill="none"/>
+<text x="55" y="68">Relative current density |J| / |J at face|</text>
+<text x="50" y="216">Copper face</text><text x="260" y="216" text-anchor="middle">Center</text><text x="470" y="216" text-anchor="end">Copper face</text>
+</svg>
+<figcaption>Darker copper shows more current density. Both views are normalized to the current density at the face.</figcaption>
+</figure>
+<output id="readout" aria-live="polite"></output>
+<p>The diagram uses a wide copper slab with equal excitation at its two faces. A real PCB trace has edges and a nearby return path, so the two faces can carry different amounts of current.</p>
+</section>
+<section>
+<h2>From Faraday and Lenz to skin depth</h2>
+<ol><li>Current produces a magnetic field both around and inside the copper.</li><li>When current changes, the magnetic field changes. Faraday’s law relates that change to an induced electric field.</li><li>By Lenz’s law, the induced field opposes the change. The resulting electric field varies through the copper. Since J = σE, the current density varies too.</li></ol>
+<p class="formula">δ = √[ρ / (πfμ)]</p>
+<p>Skin depth δ decreases as frequency f increases. Here ρ is resistivity and μ is permeability. For a thick conductor near a flat surface, |J(x)| ≈ |J(0)|e<sup>−x/δ</sup>. One skin depth inward, the amplitude is about 37% of its surface value. At 1 MHz, copper has a skin depth of roughly 66 µm. At 1 GHz, it is about 2.1 µm.</p>
+</section>
+<section>
+<h2>Why it matters on a PCB</h2>
+<p>Recall R = ρℓ/A. In a round wire with radius much larger than the skin depth, the effective area is roughly 2πrδ. As frequency rises and δ shrinks, AC resistance increases roughly as √f in this regime.</p>
+<p>A nearby ground plane changes where current crowds around the trace. This is the proximity effect. Skin depth describes penetration into the copper. The trace and return-plane geometry influence which surfaces and edges carry more current.</p>
+<p>Fast digital edges contain high-frequency components. Conductor loss can attenuate those components and round the received edge. Follow the connection to <a href="high_frequency_signal_integrity.html">high-frequency signal integrity</a>.</p>
+</section>
+</main>
+<script>
+const get = id => document.getElementById(id);
+const slider = get('frequency');
+const samples = 100;
+const width = 420;
+const thickness = 35e-6;
+const copperResistivity = 1.72e-8;
+const permeability = 4 * Math.PI * 1e-7;
+let dc = true;
+function draw() {
+  const frequency = 10 ** Number(slider.value);
+  const depth = Math.sqrt(copperResistivity / (Math.PI * frequency * permeability));
+  const halfThickness = thickness / (2 * depth);
+  // Magnitude squared of cosh((1+i)x/δ), with x measured from the slab center.
+  const magnitudeSquared = x => (Math.cosh(2 * x) + Math.cos(2 * x)) / 2;
+  const faceMagnitude = magnitudeSquared(halfThickness);
+  const density = fraction => dc ? 1 : Math.sqrt(magnitudeSquared((2 * fraction - 1) * halfThickness) / faceMagnitude);
+  const points = [];
+  const strips = [];
+  for (let i = 0; i <= samples; i++) {
+    const x = 50 + width * i / samples;
+    points.push([x, 190 - 102 * density(i / samples)]);
+    if (i < samples) {
+      const opacity = .10 + .85 * density((i + .5) / samples);
+      strips.push(`<rect x="${x}" y="14" width="${width / samples + .05}" height="32" fill="#aa622c" opacity="${opacity}"/>`);
+    }
+  }
+  get('copper').innerHTML = strips.join('');
+  get('profile').setAttribute('d', 'M' + points.map(point => point.join(' ')).join('L'));
+  get('frequencyValue').textContent = frequency >= 1e9 ? '1 GHz' : frequency >= 1e6 ? (frequency / 1e6).toPrecision(3) + ' MHz' : (frequency / 1e3).toPrecision(3) + ' kHz';
+  get('readout').textContent = dc ? 'Steady DC · Uniform current density in this model.' :
+    `Skin depth ${(depth * 1e6).toPrecision(3)} µm · Center current density ${(100 * density(.5)).toPrecision(3)}% of the face`;
+  get('dc').setAttribute('aria-pressed', dc);
+  get('ac').setAttribute('aria-pressed', !dc);
+}
+get('dc').onclick = () => { dc = true; draw(); };
+get('ac').onclick = slider.oninput = () => { dc = false; draw(); };
+draw();
+</script>
+</html>
