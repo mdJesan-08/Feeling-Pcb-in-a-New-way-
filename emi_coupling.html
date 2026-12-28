@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Electric and magnetic pickup · Class 12 Physics</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9e6f1;color:#302e42;font:16px/1.55 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:clamp(12px,3vw,36px)}a,h2{color:#60418b}h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.04em;line-height:1.08;margin:24px 0 12px}h2{font-size:21px;margin:0 0 10px}section,article{background:#faf9ff;border-radius:15px;padding:clamp(14px,2vw,23px);margin:12px 0}p{margin:10px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button{padding:8px 14px;background:#e6dff4;color:#44355d;border:1px solid #c6bada;border-radius:9px;font:inherit;cursor:pointer}#play{background:#60418b;color:white}input{width:100%;accent-color:#60418b}output,b{font-weight:650;font-variant-numeric:tabular-nums}canvas{width:100%;display:block;border-radius:10px;background:#21243d}small{color:#534f68}.values{display:flex;justify-content:space-between;gap:6px;margin:12px 0}.values output{display:block;font-size:clamp(17px,2.5vw,26px)}.volts{color:#006c79}.amps{color:#97481b}.eq{background:#eee8f8;padding:12px;border-radius:9px}article{min-width:0}@media(max-width:740px){.grid{grid-template-columns:1fr;gap:0}}
+</style>
+<main>
+<a href="index.html">← PCB lessons</a> · <a href="capacitive_coupling_class12_physics.html">Capacitive coupling</a>
+<h1>Which circuit picks up more noise?</h1>
+<p>Move the same resistance from 1 Ω to 1 MΩ in two different circuits. Watch the <b class="volts">voltage across the victim resistor</b> and the <b class="amps">current through it</b>. The interfering signals stay fixed.</p>
+<section>
+<div class="grid"><label>Victim resistance R · <output id="res"></output><input id="r" type="range" min="0" max="6" step=".01" value="3"></label>
+<label>Source frequency · <output id="freq"></output><input id="f" type="range" min="4" max="7" step=".01" value="6"></label></div>
+<div class="row"><button id="play">Pause</button><button data-r="1">10 Ω</button><button data-r="3">1 kΩ</button><button data-r="6">1 MΩ</button></div>
+<p><small>Sinusoidal sources · Peak values · One cycle slowed to 5 seconds. The resistance is adjustable. The capacitors and loop inductance also contribute to the total AC impedance.</small></p>
+</section>
+<div class="grid">
+<article><h2>Electric field · Capacitive pickup</h2>
+<canvas id="electric" width="800" height="600" aria-label="Electric field arrows reverse between a driven trace and a victim trace. A graph shows resistor voltage and current."></canvas>
+<div class="values"><div class="volts">Peak voltage<output id="ev"></output></div><div class="amps">Peak current<output id="ei"></output></div></div>
+<p>Trace A swings by ±5 V. Its changing electric field redistributes charge on trace B. With a large R, less charge escapes through the resistor during each cycle. The voltage on B rises more.</p>
+<small>Mutual capacitance 2 pF · Input capacitance 8 pF to ground</small></article>
+<article><h2>Magnetic field · Inductive pickup</h2>
+<canvas id="magnetic" width="800" height="600" aria-label="Magnetic flux through a neighboring loop induces circulating current. A graph shows resistor voltage and current."></canvas>
+<div class="values"><div class="volts">Peak voltage<output id="hv"></output></div><div class="amps">Peak current<output id="hi"></output></div></div>
+<p>The left loop carries ±1 A. Its changing magnetic flux induces an EMF around the right loop. With a small R, that EMF drives more current. The loop’s own inductance limits the current.</p>
+<small>Mutual inductance 10 nH · Victim self-inductance 100 nH</small></article>
+</div>
+<small>The cyan voltage and orange current curves are in phase across each resistor. Each curve is normalized to its own peak. Compare peak readings across circuits. Field symbols and arrow lengths are illustrative.</small>
+<section><h2>Try a prediction</h2>
+<p>At 1 MHz, select 10 Ω and then 1 MΩ. Which reading changes most in each circuit?</p>
+<p id="finding" aria-live="polite"></p>
+<p>With a nearly open magnetic loop, current approaches zero while the voltage across the resistor approaches the induced EMF. This is why a high-impedance oscilloscope probe with a long ground lead can still pick up magnetic noise.</p></section>
+<section><h2>From Class 12 physics to the curves</h2>
+<p><b>Electric pickup.</b> Start with Q = CV. Charge per second is current. The mutual capacitor responds to the difference between the two trace voltages.</p>
+<p class="eq">iₘ = Cₘ d(Vₐ − Vᵦ)/dt<br>iₘ = Vᵦ/R + Cᵢₙ dVᵦ/dt</p>
+<p>Part of the injected current charges the input capacitor. The rest flows through R. When R is very large, the two capacitors form a divider. The peak voltage approaches 5 × 2/(2 + 8) = 1 V.</p>
+<p><b>Magnetic pickup.</b> Faraday’s law gives EMF = −dΦ/dt. A changing current in the source loop changes the magnetic flux through the victim. Lenz’s law sets the direction. When outward flux grows, the induced EMF acts clockwise to oppose that increase.</p>
+<p class="eq">EMF = −M dIₐ/dt<br>EMF = Ri + L di/dt</p>
+<p>Look at the field symbols. ⊙ points toward you and ⊗ points away. In air, B ≈ μ₀H. The induced EMF peaks as the source field crosses zero, when the flux changes fastest. Current can lag that EMF because of L.</p>
+<details><summary>How the simulation calculates impedance</summary>
+<p>For angular frequency ω = 2πf, the electric circuit gives |Vᵦ| = 5ωCₘR / √[1 + (ωR(Cₘ + Cᵢₙ))²]. The plotted resistor current is |Vᵦ|/R.</p>
+<p>The magnetic circuit gives |EMF| = ωM × 1 A and |I| = |EMF| / √[R² + (ωL)²]. The plotted voltage is R|I|. The two circuits use ideal prescribed sources and sinusoidal steady state. They isolate each coupling mechanism and omit propagation delay, source loading and nonlinear protection circuits.</p></details>
+<h2>On your Arduino board</h2>
+<p>A switching output beside a high-impedance sensor input can create a voltage glitch. Separate the traces and shorten parallel runs. A servo power loop can induce voltage in a nearby measurement loop. Keep the supply and return close together and keep the measurement return beside its signal. Both changes reduce linked magnetic flux.</p>
+<a href="servo_ground.html">Explore the Nano and servo return path →</a></section></main>
+<script>
+const get=id=>document.getElementById(id);
+const cyan='#74eced',orange='#ffba79',white='#f3efff',purple='#d3b0ff';
+const contexts=['electric','magnetic'].map(id=>{
+ const c=get(id).getContext('2d');c.scale(2,2);return c;
+});
+let phase=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let electric,magnetic;
+const cycle=2*Math.PI;
+function format(value,unit){
+ const [scale,prefix]=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']].find(([n])=>value>=n*.9995)||[1,''];
+ return Number((value/scale).toPrecision(3))+' '+prefix+unit;
+}
+function calculate(){
+ const R=10**Number(get('r').value),f=10**Number(get('f').value),w=cycle*f;
+ const rc=w*R*10e-12;
+ const voltage=5*w*2e-12*R/Math.hypot(1,rc);
+ electric={v:voltage,i:voltage/R,shift:Math.PI/2-Math.atan(rc)};
+ const emf=w*10e-9;
+ const current=emf/Math.hypot(R,w*100e-9);
+ magnetic={v:current*R,i:current,shift:-Math.PI/2-Math.atan2(w*100e-9,R)};
+ for(const [id,value,unit] of [['res',R,'Ω'],['freq',f,'Hz'],['ev',voltage,'V'],['ei',electric.i,'A'],['hv',magnetic.v,'V'],['hi',current,'A']])get(id).textContent=format(value,unit);
+ get('finding').textContent='At these settings, the electric pickup reaches '+(100*voltage).toFixed(2)+'% of its 1 V divider limit. The magnetic loop has '+format(emf,'V')+' of peak induced EMF and carries '+format(current,'A')+' peak.';
+ draw();
+}
+function line(c,x,y,u,v,color,width=2){
+ c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=width;c.stroke();
+}
+function text(c,s,x,y,color=white){
+ c.fillStyle=color;c.font='15px system-ui';c.fillText(s,x,y);
+}
+function arrow(c,x,y,dx,dy,color){
+ if(Math.hypot(dx,dy)<4)return;
+ c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));
+ const d=Math.hypot(dx,dy);
+ line(c,0,0,d,0,color);line(c,d-5,-4,d,0,color);line(c,d-5,4,d,0,color);c.restore();
+}
+function plot(c,data){
+ const angle=phase+data.shift;
+ for(const y of [210,264])line(c,24,y,378,y,'#555777',1);
+ for(const [y,color,name] of [[210,cyan,'V'],[264,orange,'I']]){
+  text(c,name,5,y+5,color);
+  c.beginPath();c.strokeStyle=color;c.lineWidth=2;
+  for(let j=0;j<=354;j++)c.lineTo(24+j,y-20*Math.sin(cycle*j/354+data.shift));
+  c.stroke();
+  const x=24+354*phase/cycle;
+  line(c,x,y-22,x,y+22,white,1);
+  c.beginPath();c.arc(x,y-20*Math.sin(angle),4,0,cycle);c.fillStyle=color;c.fill();
+ }
+}
+function draw(){
+ const [e,h]=contexts;
+ for(const c of contexts)c.clearRect(0,0,400,300);
+ const source=Math.sin(phase);
+ const victim=electric.v*Math.sin(phase+electric.shift);
+ text(e,'A · driven trace',20,22);
+ text(e,'B · victim',20,144);
+ line(e,20,39,373,39,'#d69765',9);line(e,20,119,373,119,'#d69765',9);
+ for(let x=38;x<320;x+=38)arrow(e,x,79-5*(source-victim/5),0,36*(source-victim/5),cyan);
+ text(e,'E',345,83,cyan);
+ line(e,248,122,248,139,white);line(e,231,139,265,139,white);line(e,231,146,265,146,white);
+ line(e,248,146,248,171,white);text(e,'Cᵢₙ',195,148);
+ line(e,335,123,335,171,white);
+ e.fillStyle='#735091';e.fillRect(319,132,32,26);text(e,'R',329,151);
+ line(e,229,171,360,171,white);text(e,'GND',170,176);
+ arrow(e,367,146,0,22*Math.sin(phase+electric.shift),orange);
+ text(h,'Source loop',27,23);text(h,'Victim loop',229,23);
+ for(const x of [25,224]){
+  h.strokeStyle='#d69765';h.lineWidth=5;h.strokeRect(x,43,145,114);
+ }
+ arrow(h,95,43,48*source,0,white);
+ arrow(h,294,43,48*Math.sin(phase+magnetic.shift),0,orange);
+ h.fillStyle='#735091';h.fillRect(352,81,34,35);text(h,'R',363,104);
+ h.globalAlpha=Math.abs(source);
+ for(const x of [52,91,130,247,286,325])for(const y of [80,108,136])text(h,(x<170)===(source>0)?'⊗':'⊙',x,y,purple);
+ h.globalAlpha=1;text(h,'H',190,106,purple);
+ plot(e,electric);plot(h,magnetic);
+}
+let last=0;
+function animate(now){
+ if(playing){phase=(phase+Math.min(70,now-last)*cycle/5000)%cycle;draw();}
+ last=now;requestAnimationFrame(animate);
+}
+function setPlay(){get('play').textContent=playing?'Pause':'Play';}
+get('play').onclick=()=>{playing=!playing;setPlay();};
+get('r').oninput=get('f').oninput=calculate;
+for(const button of document.querySelectorAll('[data-r]'))button.onclick=()=>{get('r').value=button.dataset.r;calculate();};
+phase=cycle/8;setPlay();calculate();requestAnimationFrame(animate);
+</script></html>
