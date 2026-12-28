@@ -24,6 +24,8 @@
 
 **[3D PCB energy flow →](https://mdjesan-08.github.io/Feeling-Pcb-in-a-New-way-/pcb_field_3d.html)**
 
+**[Capacitive and inductive pickup · Class 12 Physics →](https://mdjesan-08.github.io/Feeling-Pcb-in-a-New-way-/emi_coupling.html)**
+
 Explore surface charge, electromagnetic fields and energy flow on a PCB.
 
-For offline viewing, download all twelve HTML files into the same folder and open any file in a browser. The diagrams work offline. The two reference videos require internet access.
+For offline viewing, download all thirteen HTML files into the same folder and open any file in a browser. The diagrams work offline. The two reference videos require internet access.
